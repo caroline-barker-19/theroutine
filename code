@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>the routine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --periwinkle:#8998C7;
+    --eucalyptus:#91AAA0;
+    --soft-purple:#B9A6CC;
+    --ballet-pink:#E7C5CF;
+    --oatmeal:#DDD5C9;
+    --espresso:#3A3432;
+
+    --bg: var(--oatmeal);
+    --surface: #F7F3EC;
+    --surface-raised: #FFFFFF;
+    --line: rgba(58,52,50,0.14);
+    --accent: var(--periwinkle);
+    --accent-text: var(--espresso);
+    --secondary: var(--eucalyptus);
+    --text: var(--espresso);
+    --text-muted: rgba(58,52,50,0.62);
+    --text-faint: rgba(58,52,50,0.4);
+    --radius: 4px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background: var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    padding-bottom:60px;
+  }
+  .display{ font-family:'Oswald', sans-serif; letter-spacing:0.02em; }
+  .mono{ font-family:'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+  header{ border-bottom:1px solid var(--line); padding:22px 28px 0 28px; background:var(--surface); }
+  .header-top{ display:flex; justify-content:space-between; align-items:flex-end; max-width:1100px; margin:0 auto; }
+  .brand-name{ font-size:30px; font-weight:600; letter-spacing:0.01em; text-transform:lowercase; }
+  .brand-tagline{ font-size:12px; color:var(--text-muted); margin-top:2px; letter-spacing:0.03em; }
+  nav{ display:flex; gap:2px; max-width:1100px; margin:20px auto 0 auto; }
+  nav button{ background:none; border:none; color:var(--text-muted); font-family:'Oswald', sans-serif; text-transform:uppercase; letter-spacing:0.08em; font-size:14px; font-weight:500; padding:12px 20px; cursor:pointer; border-bottom:3px solid transparent; transition:all .15s ease; }
+  nav button:hover{ color:var(--text); }
+  nav button.active{ color:var(--text); border-bottom-color:var(--accent); }
+
+  main{ max-width:1100px; margin:0 auto; padding:32px 28px; }
+  .page{ display:none; }
+  .page.active{ display:block; }
+
+  .stat-row{ display:grid; grid-template-columns:repeat(4, 1fr); gap:1px; background:var(--line); border:1px solid var(--line); margin-bottom:32px; border-radius:var(--radius); overflow:hidden; }
+  .stat-card{ background:var(--surface-raised); padding:20px 18px; }
+  .stat-label{ font-size:10px; letter-spacing:0.14em; color:var(--text-faint); text-transform:uppercase; margin-bottom:8px; }
+  .stat-value{ font-size:32px; font-weight:700; line-height:1; }
+  .stat-value .unit{ font-size:14px; color:var(--text-muted); margin-left:4px; }
+  .stat-value.accent{ color:var(--periwinkle); }
+  .stat-value.secondary{ color:var(--eucalyptus); }
+
+  .panel{ background:var(--surface-raised); border:1px solid var(--line); margin-bottom:24px; border-radius:var(--radius); }
+  .panel-head{ display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid var(--line); }
+  .panel-title{ font-size:13px; letter-spacing:0.1em; text-transform:uppercase; font-weight:600; color:var(--text-muted); }
+  .panel-sub{ font-size:11px; color:var(--text-faint); }
+  .panel-body{ padding:18px 20px; }
+  .chart-wrap{ height:240px; position:relative; }
+  .legend-row{ display:flex; gap:18px; padding:0 20px 14px 20px; }
+  .legend-item{ display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; }
+  .legend-dot{ width:10px; height:10px; display:inline-block; }
+  .empty-state{ color:var(--text-faint); font-size:14px; padding:30px 0; text-align:center; }
+
+  /* ---------- Workouts / calendar ---------- */
+  .cal-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+  .cal-nav{ display:flex; align-items:center; gap:14px; }
+  .cal-nav button{ background:var(--surface-raised); border:1px solid var(--line); color:var(--text); width:32px; height:32px; cursor:pointer; font-size:16px; border-radius:var(--radius); }
+  .cal-nav button:hover{ border-color:var(--accent); color:var(--accent); }
+  .cal-month{ font-size:20px; font-weight:600; min-width:180px; text-align:center; }
+  .gear-btn{ background:var(--surface-raised); border:1px solid var(--line); color:var(--text-muted); padding:8px 14px; cursor:pointer; font-family:'Oswald',sans-serif; letter-spacing:0.06em; text-transform:uppercase; font-size:12px; border-radius:var(--radius); }
+  .gear-btn:hover{ color:var(--accent); border-color:var(--accent); }
+
+  .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; }
+  .cal-dow{ background:var(--surface); text-align:center; font-size:11px; letter-spacing:0.1em; color:var(--text-faint); padding:8px 0; text-transform:uppercase; }
+  .cal-day{ background:var(--surface-raised); min-height:92px; padding:8px; cursor:pointer; position:relative; transition:background .12s ease; }
+  .cal-day:hover{ background:var(--surface); }
+  .cal-day.empty{ background:var(--bg); cursor:default; }
+  .cal-day.today{ box-shadow: inset 0 0 0 1px var(--accent); }
+  .cal-daynum{ font-size:13px; color:var(--text-muted); font-family:'JetBrains Mono', monospace; }
+  .cal-tpl-tags{ display:flex; flex-direction:column; gap:2px; margin-top:6px; }
+  .cal-tpl-tag{ font-size:9.5px; letter-spacing:0.02em; padding:1px 5px; border-radius:2px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cal-badges{ position:absolute; top:8px; right:8px; display:flex; gap:4px; }
+  .cal-badge{ width:7px; height:7px; border-radius:50%; background:var(--eucalyptus); }
+
+  /* ---------- Modal ---------- */
+  .modal-backdrop{ display:none; position:fixed; inset:0; background:rgba(58,52,50,0.55); z-index:50; align-items:flex-start; justify-content:center; overflow-y:auto; padding:40px 16px; }
+  .modal-backdrop.open{ display:flex; }
+  .modal{ background:var(--surface-raised); border:1px solid var(--line); width:100%; max-width:580px; margin:auto; border-radius:var(--radius); overflow:hidden; }
+  .modal-head{ padding:18px 22px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; background:var(--surface); }
+  .modal-title{ font-size:18px; font-weight:600; }
+  .modal-close{ background:none; border:none; color:var(--text-muted); font-size:20px; cursor:pointer; line-height:1; }
+  .modal-close:hover{ color:var(--accent); }
+  .modal-body{ padding:20px 22px; max-height:70vh; overflow-y:auto; }
+  .modal-foot{ padding:16px 22px; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:10px; background:var(--surface); }
+
+  .day-tabs{ display:flex; gap:2px; padding:0 22px; border-bottom:1px solid var(--line); background:var(--surface); }
+  .day-tab{ background:none; border:none; color:var(--text-muted); font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:0.07em; font-size:13px; padding:12px 16px; cursor:pointer; border-bottom:3px solid transparent; }
+  .day-tab:hover{ color:var(--text); }
+  .day-tab.active{ color:var(--text); border-bottom-color:var(--accent); }
+  .day-panel{ display:none; }
+  .day-panel.active{ display:block; }
+
+  .field-row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; }
+  .field{ display:flex; flex-direction:column; gap:5px; }
+  .field label{ font-size:10px; letter-spacing:0.08em; color:var(--text-faint); text-transform:uppercase; }
+  input, select{ background:var(--surface); border:1px solid var(--line); color:var(--text); padding:8px 10px; font-family:'JetBrains Mono', monospace; font-size:14px; border-radius:var(--radius); }
+  input:focus, select:focus{ outline:none; border-color:var(--accent); }
+  input[type="text"]{ font-family:'Inter', sans-serif; }
+
+  .bw-hero{ text-align:center; padding:20px 0 8px 0; }
+  .bw-hero input{ font-size:44px; text-align:center; width:180px; padding:10px; }
+  .bw-hero .unit-label{ color:var(--text-faint); font-size:12px; letter-spacing:0.1em; text-transform:uppercase; margin-top:8px; }
+
+  .day-tpl-select{ margin-bottom:20px; }
+  .day-tpl-select-title{ font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--text-faint); margin-bottom:8px; }
+  .day-tpl-option{ display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid var(--line); border-radius:var(--radius); margin-bottom:6px; background:var(--surface); cursor:pointer; }
+  .day-tpl-option input{ width:auto; padding:0; accent-color: var(--periwinkle); }
+  .day-tpl-swatch{ width:12px; height:12px; border-radius:50%; flex-shrink:0; }
+  .day-tpl-name{ font-family:'Inter',sans-serif; font-size:13px; flex:1; }
+  .day-tpl-type{ font-size:10px; color:var(--text-faint); text-transform:uppercase; letter-spacing:0.05em; }
+
+  .category-block{ margin-bottom:20px; }
+  .category-title{ font-size:12px; letter-spacing:0.12em; text-transform:uppercase; color:var(--text-faint); margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  .exercise-block{ border:1px solid var(--line); border-left-width:4px; margin-bottom:10px; border-radius:var(--radius); overflow:hidden; }
+  .exercise-head{ display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:var(--surface); }
+  .exercise-name{ font-weight:600; font-size:14px; }
+  .exercise-prev{ font-size:11px; color:var(--text-faint); }
+  .exercise-target{ font-size:11px; color:var(--eucalyptus); font-weight:400; text-transform:none; letter-spacing:0; }
+  .sets-list{ padding:10px 14px; display:flex; flex-direction:column; gap:8px; }
+  .set-row{ display:grid; grid-template-columns:24px 1fr 1fr auto; gap:8px; align-items:center; }
+  .set-idx{ font-size:11px; color:var(--text-faint); font-family:'JetBrains Mono', monospace; }
+  .set-row input{ padding:6px 8px; font-size:13px; }
+  .icon-btn{ background:none; border:none; color:var(--text-faint); cursor:pointer; font-size:15px; padding:2px 6px; }
+  .icon-btn:hover{ color:var(--accent); }
+  .add-set-btn, .add-exercise-btn{ background:none; border:1px dashed var(--line); color:var(--text-muted); width:100%; padding:8px; cursor:pointer; font-size:12px; letter-spacing:0.06em; text-transform:uppercase; font-family:'Oswald',sans-serif; border-radius:var(--radius); }
+  .add-set-btn:hover, .add-exercise-btn:hover{ border-color:var(--accent); color:var(--accent); }
+
+  .btn{ font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:0.06em; font-size:13px; padding:10px 20px; cursor:pointer; border:1px solid var(--line); background:var(--surface); color:var(--text); border-radius:var(--radius); }
+  .btn:hover{ border-color:var(--accent); }
+  .btn.primary{ background:var(--accent); border-color:var(--accent); color:var(--accent-text); font-weight:600; }
+  .btn.primary:hover{ filter:brightness(1.05); }
+  .btn.danger{ color:#B5544B; background:none; }
+  .btn.danger:hover{ background:rgba(181,84,75,0.1); }
+
+  .template-item{ border:1px solid var(--line); margin-bottom:14px; padding:12px 14px; border-radius:var(--radius); }
+  .template-item-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px; }
+  .tpl-swatches{ display:flex; gap:6px; }
+  .tpl-swatch{ width:20px; height:20px; border-radius:50%; cursor:pointer; border:2px solid transparent; }
+  .tpl-swatch.selected{ border-color:var(--espresso); }
+  .tpl-ex-row{ display:flex; align-items:center; gap:8px; background:var(--surface); border:1px solid var(--line); padding:6px 10px; margin-bottom:6px; border-radius:var(--radius); }
+  .tpl-ex-name{ flex:1; font-size:13px; font-family:'Inter', sans-serif; padding:5px 8px; }
+  .tpl-ex-num{ width:52px; text-align:center; padding:5px 4px; font-size:12px; }
+  .tpl-ex-x{ color:var(--text-faint); font-size:12px; }
+  .tpl-cat-block{ margin-bottom:16px; }
+  .tpl-cat-title{ font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--text-faint); margin-bottom:8px; }
+  .new-template-row{ display:grid; grid-template-columns:2fr 1.4fr auto auto; gap:8px; margin-top:4px; align-items:center; }
+  .tpl-type-select{ font-size:11px; padding:5px 8px; }
+
+  .toast{ position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:var(--espresso); border:1px solid var(--espresso); color:#F7F3EC; padding:10px 20px; font-size:13px; z-index:100; display:none; border-radius:var(--radius); }
+  @media(max-width:760px){ .stat-row{ grid-template-columns:1fr 1fr; } .new-template-row{ grid-template-columns:1fr 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <div class="brand-name display">the routine</div>
+      <div class="brand-tagline">your movement, your way</div>
+    </div>
+  </div>
+  <nav>
+    <button class="active" data-page="home">Home</button>
+    <button data-page="workouts">Workouts</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ HOME PAGE ============ -->
+  <section id="page-home" class="page active">
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="stat-label">Latest Bodyweight</div>
+        <div class="stat-value mono" id="stat-weight">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Workouts Logged</div>
+        <div class="stat-value mono accent" id="stat-count">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">This Week / Duration</div>
+        <div class="stat-value mono secondary" id="stat-duration">0<span class="unit">min</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">This Week / Calories</div>
+        <div class="stat-value mono" id="stat-calories">0<span class="unit">kcal</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Duration &amp; Calories</div>
+        <div class="panel-sub">Last 14 workouts</div>
+      </div>
+      <div class="legend-row">
+        <div class="legend-item"><span class="legend-dot" style="background:var(--periwinkle); border-radius:50%;"></span>Duration (min)</div>
+        <div class="legend-item"><span class="legend-dot" style="background:var(--ballet-pink);"></span>Calories (kcal)</div>
+      </div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="chart-workout"></canvas></div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Bodyweight Trend</div>
+        <div class="panel-sub">lbs</div>
+      </div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="chart-weight"></canvas></div></div>
+    </div>
+  </section>
+
+  <!-- ============ WORKOUTS PAGE ============ -->
+  <section id="page-workouts" class="page">
+    <div class="cal-head">
+      <div class="cal-nav">
+        <button id="cal-prev">‹</button>
+        <div class="cal-month display" id="cal-month-label">—</div>
+        <button id="cal-next">›</button>
+      </div>
+      <button class="gear-btn" id="open-settings">⚙ Manage Templates</button>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+  </section>
+</main>
+
+<!-- ============ DAY LOG MODAL ============ -->
+<div class="modal-backdrop" id="day-modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title display" id="day-modal-title">—</div>
+      <button class="modal-close" id="day-modal-close">×</button>
+    </div>
+    <div class="day-tabs">
+      <button class="day-tab active" data-day-tab="workout">Workout</button>
+      <button class="day-tab" data-day-tab="bodyweight">Bodyweight</button>
+    </div>
+
+    <!-- Workout panel -->
+    <div class="day-panel active" id="day-panel-workout">
+      <div class="modal-body">
+        <div class="day-tpl-select">
+          <div class="day-tpl-select-title">Templates for this day</div>
+          <div id="day-tpl-list"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Duration (min)</label><input type="number" id="day-duration" min="0"></div>
+          <div class="field"><label>Calories (kcal)</label><input type="number" id="day-calories" min="0"></div>
+        </div>
+        <div id="day-exercises"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn danger" id="day-delete-workout">Clear Workout</button>
+        <button class="btn primary" id="day-save-workout">Save Workout</button>
+      </div>
+    </div>
+
+    <!-- Bodyweight panel -->
+    <div class="day-panel" id="day-panel-bodyweight">
+      <div class="modal-body">
+        <div class="bw-hero">
+          <input type="number" step="0.1" id="day-bodyweight" min="0" placeholder="0.0">
+          <div class="unit-label">lbs</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn danger" id="day-delete-bodyweight">Clear Bodyweight</button>
+        <button class="btn primary" id="day-save-bodyweight">Save Bodyweight</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SETTINGS MODAL ============ -->
+<div class="modal-backdrop" id="settings-modal-backdrop">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-head">
+      <div class="modal-title display">Manage Templates</div>
+      <button class="modal-close" id="settings-modal-close">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="panel-title" style="margin-bottom:10px;">Workout Templates</div>
+      <div id="template-list"></div>
+      <div class="new-template-row">
+        <input type="text" id="new-tpl-name" placeholder="Template name (e.g. Push Day)">
+        <select id="new-tpl-type">
+          <option value="gym">Gym / Weights</option>
+          <option value="class">Workout Class</option>
+        </select>
+        <div class="tpl-swatches" id="new-tpl-swatches"></div>
+        <button class="btn" id="add-template-btn">+ New</button>
+      </div>
+    </div>
+    <div class="modal-foot" style="justify-content:flex-end;">
+      <button class="btn primary" id="settings-done">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   THE ROUTINE — data layer
+   Storage shape (single key "app-data", personal/private):
+   {
+     templates: [{id, name, type:'gym'|'class', color:'#hex',
+                  exercises:[{id, name, category, targetSets, targetReps}]}],
+     logs: { "YYYY-MM-DD": {duration, calories, weight, templateIds:[tplId,...],
+               entries:[{exerciseId, templateExerciseId, sourceTemplateId, name, category, sets:[{weight,reps}]}] } }
+   }
+============================================================ */
+
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const CATEGORIES = ['Warmup','Lift','Cardio'];
+const TPL_COLORS = [
+  {name:'Periwinkle', hex:'#8998C7'},
+  {name:'Eucalyptus', hex:'#91AAA0'},
+  {name:'Soft Purple', hex:'#B9A6CC'},
+  {name:'Ballet Pink', hex:'#E7C5CF'}
+];
+
+let DATA = { templates: [], logs: {} };
+let calCursor = new Date(); calCursor.setDate(1);
+let activeDayKey = null;
+let dayDraft = null;
+let newTplColor = TPL_COLORS[0].hex;
+
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function dateKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  clearTimeout(showToast._h);
+  showToast._h = setTimeout(()=>{ t.style.display='none'; }, 1800);
+}
+function hasWorkoutData(log){ return !!(log && (log.duration || log.calories || (log.entries && log.entries.length) || (log.templateIds && log.templateIds.length))); }
+function hasBodyweightData(log){ return !!(log && log.weight !== '' && log.weight != null); }
+function findTemplate(id){ return DATA.templates.find(t=>t.id===id); }
+
+async function loadData(){
+  try{
+    const res = await window.storage.get('app-data');
+    if(res && res.value){ DATA = JSON.parse(res.value); }
+  }catch(e){
+    DATA = { templates: [], logs: {} };
+  }
+  if(!DATA.templates) DATA.templates = [];
+  if(!DATA.logs) DATA.logs = {};
+  DATA.templates.forEach(t=>{ if(!t.color) t.color = TPL_COLORS[0].hex; if(!t.type) t.type='gym'; });
+}
+
+async function saveData(){
+  try{
+    const result = await window.storage.set('app-data', JSON.stringify(DATA));
+    if(!result){ showToast('Save failed — try again'); return false; }
+    return true;
+  }catch(e){
+    showToast('Save failed — try again');
+    return false;
+  }
+}
+
+/* ---------------- Navigation ---------------- */
+document.querySelectorAll('nav button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('page-'+btn.dataset.page).classList.add('active');
+    if(btn.dataset.page === 'home') renderHome();
+    if(btn.dataset.page === 'workouts') renderCalendar();
+  });
+});
+
+/* ================= HOME PAGE ================= */
+let charts = {};
+function renderHome(){
+  const allDates = Object.keys(DATA.logs).sort();
+
+  const weightDates = allDates.filter(d=>hasBodyweightData(DATA.logs[d]));
+  const latestWeight = weightDates.length ? DATA.logs[weightDates[weightDates.length-1]].weight : null;
+  document.getElementById('stat-weight').innerHTML = latestWeight!=null ? latestWeight+'<span class="unit">lb</span>' : '—';
+
+  const workoutDates = allDates.filter(d=>hasWorkoutData(DATA.logs[d]));
+  document.getElementById('stat-count').textContent = workoutDates.length;
+
+  const now = new Date();
+  const weekAgo = new Date(now); weekAgo.setDate(now.getDate()-7);
+  let weekDuration = 0, weekCalories = 0;
+  workoutDates.forEach(d=>{
+    const dt = new Date(d+'T00:00:00');
+    if(dt >= weekAgo && dt <= now){
+      weekDuration += Number(DATA.logs[d].duration)||0;
+      weekCalories += Number(DATA.logs[d].calories)||0;
+    }
+  });
+  document.getElementById('stat-duration').innerHTML = weekDuration+'<span class="unit">min</span>';
+  document.getElementById('stat-calories').innerHTML = weekCalories+'<span class="unit">kcal</span>';
+
+  const recentWorkoutDates = workoutDates.slice(-14);
+  drawWorkoutChart(recentWorkoutDates);
+  drawWeightChart(weightDates);
+}
+
+function drawWeightChart(dates){
+  const ctx = document.getElementById('chart-weight').getContext('2d');
+  if(charts.weight) charts.weight.destroy();
+  if(!dates.length){ emptyChartMsg(ctx, 'No bodyweight entries yet — log one from the calendar'); return; }
+  charts.weight = new Chart(ctx, {
+    type:'line',
+    data:{ labels: dates.map(d=>d.slice(5)), datasets:[{
+      data: dates.map(d=>Number(DATA.logs[d].weight)),
+      borderColor:'#91AAA0', backgroundColor:'#91AAA022', borderWidth:2,
+      pointRadius:3, pointBackgroundColor:'#91AAA0', tension:0.25, fill:true
+    }]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:(c)=> c.parsed.y+' lbs' } } },
+      scales:{
+        x:{ ticks:{ color:'#8B857F', font:{family:'JetBrains Mono', size:10} }, grid:{ color:'#3A34321F' } },
+        y:{ ticks:{ color:'#8B857F', font:{family:'JetBrains Mono', size:10} }, grid:{ color:'#3A34321F' } }
+      }
+    }
+  });
+}
+
+function drawWorkoutChart(dates){
+  const ctx = document.getElementById('chart-workout').getContext('2d');
+  if(charts.workout) charts.workout.destroy();
+  if(!dates.length){ emptyChartMsg(ctx, 'No workouts logged yet — log one from the calendar'); return; }
+  charts.workout = new Chart(ctx, {
+    data:{
+      labels: dates.map(d=>d.slice(5)),
+      datasets:[
+        { type:'bar', label:'Calories', yAxisID:'y1',
+          data: dates.map(d=>Number(DATA.logs[d].calories)||0),
+          backgroundColor:'#E7C5CF99', borderColor:'#E7C5CF', borderWidth:1, borderRadius:2, order:2 },
+        { type:'line', label:'Duration', yAxisID:'y',
+          data: dates.map(d=>Number(DATA.logs[d].duration)||0),
+          borderColor:'#8998C7', backgroundColor:'#8998C7', borderWidth:2,
+          pointRadius:3, pointBackgroundColor:'#8998C7', tension:0.25, fill:false, order:1 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{ mode:'index', intersect:false },
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ ticks:{ color:'#8B857F', font:{family:'JetBrains Mono', size:10} }, grid:{ color:'#3A34321F' } },
+        y:{ type:'linear', position:'left', title:{ display:true, text:'min', color:'#8B857F', font:{size:10} },
+            ticks:{ color:'#8B857F', font:{family:'JetBrains Mono', size:10} }, grid:{ color:'#3A34321F' } },
+        y1:{ type:'linear', position:'right', title:{ display:true, text:'kcal', color:'#8B857F', font:{size:10} },
+            ticks:{ color:'#8B857F', font:{family:'JetBrains Mono', size:10} }, grid:{ display:false } }
+      }
+    }
+  });
+}
+
+function emptyChartMsg(ctx, msg){
+  ctx.clearRect(0,0,9999,9999);
+  ctx.save();
+  ctx.fillStyle = '#8B857F';
+  ctx.font = '13px Inter';
+  ctx.textAlign = 'center';
+  ctx.fillText(msg, ctx.canvas.width/2 || 260, 110);
+  ctx.restore();
+}
+
+/* ================= WORKOUTS / CALENDAR ================= */
+function renderCalendar(){
+  const y = calCursor.getFullYear(), m = calCursor.getMonth();
+  document.getElementById('cal-month-label').textContent = MONTHS[m]+' '+y;
+
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = '';
+  DOW.forEach(d=>{
+    const el = document.createElement('div');
+    el.className = 'cal-dow'; el.textContent = d;
+    grid.appendChild(el);
+  });
+
+  const firstDay = new Date(y, m, 1);
+  const startOffset = firstDay.getDay();
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+  const todayKey = dateKey(new Date());
+
+  for(let i=0;i<startOffset;i++){
+    const el = document.createElement('div');
+    el.className = 'cal-day empty';
+    grid.appendChild(el);
+  }
+
+  for(let day=1; day<=daysInMonth; day++){
+    const dObj = new Date(y, m, day);
+    const key = dateKey(dObj);
+    const log = DATA.logs[key];
+    const tplTags = (log && log.templateIds || []).map(id=>findTemplate(id)).filter(Boolean);
+    const bw = hasBodyweightData(log);
+
+    const el = document.createElement('div');
+    el.className = 'cal-day' + (key===todayKey ? ' today' : '');
+    el.innerHTML = `
+      <div class="cal-daynum">${String(day).padStart(2,'0')}</div>
+      <div class="cal-tpl-tags">${tplTags.map(t=>`<span class="cal-tpl-tag" style="background:${t.color}; color:${t.color==='#E7C5CF' || t.color==='#B9A6CC' ? '#3A3432' : '#fff'}">${t.name}</span>`).join('')}</div>
+      <div class="cal-badges">${bw ? '<span class="cal-badge" title="Bodyweight logged"></span>' : ''}</div>
+    `;
+    el.addEventListener('click', ()=> openDayModal(key));
+    grid.appendChild(el);
+  }
+}
+
+document.getElementById('cal-prev').addEventListener('click', ()=>{ calCursor.setMonth(calCursor.getMonth()-1); renderCalendar(); });
+document.getElementById('cal-next').addEventListener('click', ()=>{ calCursor.setMonth(calCursor.getMonth()+1); renderCalendar(); });
+
+/* ---------------- Day modal ---------------- */
+document.querySelectorAll('.day-tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.day-tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.day-panel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('day-panel-'+tab.dataset.dayTab).classList.add('active');
+  });
+});
+
+function findPrevEntry(exerciseName, beforeKey){
+  const dates = Object.keys(DATA.logs).filter(k=>k<beforeKey).sort().reverse();
+  for(const d of dates){
+    const entry = (DATA.logs[d].entries||[]).find(e=>e.name===exerciseName);
+    if(entry && entry.sets && entry.sets.length) return entry;
+  }
+  return null;
+}
+function formatPrevSets(entry){
+  if(!entry) return null;
+  return entry.sets.map(s=> (s.weight||'—')+'×'+(s.reps||'—')).join(', ');
+}
+
+function seedEntryFromExercise(ex, tplId){
+  const prevEntry = findPrevEntry(ex.name, activeDayKey);
+  const numSets = Number(ex.targetSets)||1;
+  const targetReps = ex.targetReps ?? '';
+  const sets = Array.from({length:numSets}, (_,i)=>({
+    weight: (prevEntry && prevEntry.sets[i]) ? prevEntry.sets[i].weight : '',
+    reps: String(targetReps)
+  }));
+  return {
+    exerciseId: uid(), templateExerciseId: ex.id, sourceTemplateId: tplId,
+    name: ex.name, category: ex.category || 'Lift',
+    targetSets: ex.targetSets || '', targetReps: ex.targetReps || '',
+    sets
+  };
+}
+
+function openDayModal(key){
+  activeDayKey = key;
+  const dObj = new Date(key+'T00:00:00');
+  document.getElementById('day-modal-title').textContent = DOW[dObj.getDay()]+', '+MONTHS[dObj.getMonth()]+' '+dObj.getDate();
+
+  const existing = DATA.logs[key];
+  if(existing){
+    dayDraft = JSON.parse(JSON.stringify(existing));
+    if(!dayDraft.entries) dayDraft.entries = [];
+    if(!dayDraft.templateIds) dayDraft.templateIds = [];
+  } else {
+    dayDraft = { duration:'', calories:'', weight:'', templateIds:[], entries:[] };
+  }
+
+  document.getElementById('day-duration').value = dayDraft.duration ?? '';
+  document.getElementById('day-calories').value = dayDraft.calories ?? '';
+  document.getElementById('day-bodyweight').value = dayDraft.weight ?? '';
+  document.getElementById('day-delete-workout').style.display = hasWorkoutData(existing) ? 'inline-block' : 'none';
+  document.getElementById('day-delete-bodyweight').style.display = hasBodyweightData(existing) ? 'inline-block' : 'none';
+
+  document.querySelectorAll('.day-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.day-panel').forEach(p=>p.classList.remove('active'));
+  const defaultTab = (hasWorkoutData(existing) || !hasBodyweightData(existing)) ? 'workout' : 'bodyweight';
+  document.querySelector(`.day-tab[data-day-tab="${defaultTab}"]`).classList.add('active');
+  document.getElementById('day-panel-'+defaultTab).classList.add('active');
+
+  renderDayTemplateSelect();
+  renderDayExercises();
+  document.getElementById('day-modal-backdrop').classList.add('open');
+}
+
+function renderDayTemplateSelect(){
+  const wrap = document.getElementById('day-tpl-list');
+  wrap.innerHTML = '';
+  if(!DATA.templates.length){
+    wrap.innerHTML = '<div class="empty-state" style="padding:10px 0;">No templates yet — create one under Manage Templates.</div>';
+    return;
+  }
+  DATA.templates.forEach(tpl=>{
+    const checked = dayDraft.templateIds.includes(tpl.id);
+    const row = document.createElement('label');
+    row.className = 'day-tpl-option';
+    row.innerHTML = `
+      <input type="checkbox" data-day-tpl="${tpl.id}" ${checked?'checked':''}>
+      <span class="day-tpl-swatch" style="background:${tpl.color}"></span>
+      <span class="day-tpl-name">${tpl.name}</span>
+      <span class="day-tpl-type">${tpl.type==='class'?'Class':'Gym'}</span>
+    `;
+    wrap.appendChild(row);
+  });
+  wrap.querySelectorAll('[data-day-tpl]').forEach(cb=>{
+    cb.addEventListener('change', ()=>{
+      const tplId = cb.dataset.dayTpl;
+      const tpl = findTemplate(tplId);
+      if(cb.checked){
+        if(!dayDraft.templateIds.includes(tplId)) dayDraft.templateIds.push(tplId);
+        if(tpl && tpl.exercises){
+          tpl.exercises.forEach(ex=>{
+            const already = dayDraft.entries.some(e=>e.sourceTemplateId===tplId && e.templateExerciseId===ex.id);
+            if(!already) dayDraft.entries.push(seedEntryFromExercise(ex, tplId));
+          });
+        }
+      } else {
+        dayDraft.templateIds = dayDraft.templateIds.filter(id=>id!==tplId);
+        dayDraft.entries = dayDraft.entries.filter(e=>e.sourceTemplateId!==tplId);
+      }
+      renderDayExercises();
+    });
+  });
+}
+
+function renderDayExercises(){
+  const wrap = document.getElementById('day-exercises');
+  wrap.innerHTML = '';
+
+  CATEGORIES.forEach(cat=>{
+    const entries = dayDraft.entries.map((e,i)=>({e,i})).filter(x=>(x.e.category||'Lift')===cat);
+    if(!entries.length) return;
+    const block = document.createElement('div');
+    block.className = 'category-block';
+    block.innerHTML = `<div class="category-title">${cat}</div><div class="cat-exercises" data-cat="${cat}"></div>`;
+    wrap.appendChild(block);
+    const catWrap = block.querySelector('.cat-exercises');
+
+    entries.forEach(({e:entry, i:exIdx})=>{
+      const prevText = formatPrevSets(findPrevEntry(entry.name, activeDayKey));
+      const srcTpl = findTemplate(entry.sourceTemplateId);
+      const borderColor = srcTpl ? srcTpl.color : 'var(--line)';
+      const ex = document.createElement('div');
+      ex.className = 'exercise-block';
+      ex.style.borderLeftColor = borderColor;
+      ex.innerHTML = `
+        <div class="exercise-head">
+          <div>
+            <div class="exercise-name">${entry.name}${entry.targetSets && entry.targetReps ? ` <span class="exercise-target">Target: ${entry.targetSets}×${entry.targetReps}</span>` : ''}</div>
+            ${prevText ? `<div class="exercise-prev">Last time: ${prevText} (pre-filled below, edit as needed)</div>` : `<div class="exercise-prev">No previous data</div>`}
+          </div>
+          <button class="icon-btn" data-remove-exercise="${exIdx}">✕</button>
+        </div>
+        <div class="sets-list">
+          ${entry.sets.map((s,si)=>`
+            <div class="set-row">
+              <div class="set-idx">${si+1}</div>
+              <input type="number" step="0.5" placeholder="weight" value="${s.weight}" data-ex="${exIdx}" data-set="${si}" data-field="weight">
+              <input type="text" placeholder="reps" value="${s.reps}" data-ex="${exIdx}" data-set="${si}" data-field="reps">
+              <button class="icon-btn" data-remove-set="${exIdx}:${si}">✕</button>
+            </div>
+          `).join('')}
+        </div>
+        <button class="add-set-btn" data-add-set="${exIdx}">+ Add Set</button>
+      `;
+      catWrap.appendChild(ex);
+    });
+  });
+
+  if(!dayDraft.entries.length){
+    const msg = dayDraft.templateIds.length
+      ? 'Selected template(s) have no exercises set up — add them under Manage Templates, or this is a class day (no exercises needed).'
+      : 'Select a template above to load its exercises for this day.';
+    wrap.innerHTML = `<div class="empty-state">${msg}</div>`;
+  }
+
+  wrap.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const ex = Number(inp.dataset.ex), set = Number(inp.dataset.set), field = inp.dataset.field;
+      dayDraft.entries[ex].sets[set][field] = inp.value;
+    });
+  });
+  wrap.querySelectorAll('[data-add-set]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      dayDraft.entries[Number(btn.dataset.addSet)].sets.push({weight:'',reps:''});
+      renderDayExercises();
+    });
+  });
+  wrap.querySelectorAll('[data-remove-set]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const [ex,si] = btn.dataset.removeSet.split(':').map(Number);
+      dayDraft.entries[ex].sets.splice(si,1);
+      renderDayExercises();
+    });
+  });
+  wrap.querySelectorAll('[data-remove-exercise]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      dayDraft.entries.splice(Number(btn.dataset.removeExercise),1);
+      renderDayExercises();
+    });
+  });
+}
+
+document.getElementById('day-modal-close').addEventListener('click', ()=>{
+  document.getElementById('day-modal-backdrop').classList.remove('open');
+});
+
+function ensureLog(){
+  if(!DATA.logs[activeDayKey]){
+    DATA.logs[activeDayKey] = { duration:'', calories:'', weight:'', templateIds:[], entries:[] };
+  }
+  return DATA.logs[activeDayKey];
+}
+function pruneLogIfEmpty(){
+  const log = DATA.logs[activeDayKey];
+  if(log && !hasWorkoutData(log) && !hasBodyweightData(log)){
+    delete DATA.logs[activeDayKey];
+  }
+}
+
+document.getElementById('day-save-workout').addEventListener('click', async ()=>{
+  dayDraft.entries.forEach(e=>{ e.sets = e.sets.filter(s=> s.weight!=='' || s.reps!==''); });
+  const log = ensureLog();
+  log.duration = document.getElementById('day-duration').value;
+  log.calories = document.getElementById('day-calories').value;
+  log.entries = dayDraft.entries;
+  log.templateIds = dayDraft.templateIds;
+  const ok = await saveData();
+  document.getElementById('day-modal-backdrop').classList.remove('open');
+  if(ok) showToast('Workout saved');
+  renderCalendar(); renderHome();
+});
+
+document.getElementById('day-delete-workout').addEventListener('click', async ()=>{
+  if(!confirm('Clear the workout data for this day? This removes any assigned templates and exercises.')) return;
+  const log = DATA.logs[activeDayKey];
+  if(log){ log.duration=''; log.calories=''; log.entries=[]; log.templateIds=[]; pruneLogIfEmpty(); }
+  await saveData();
+  document.getElementById('day-modal-backdrop').classList.remove('open');
+  showToast('Workout cleared');
+  renderCalendar(); renderHome();
+});
+
+document.getElementById('day-save-bodyweight').addEventListener('click', async ()=>{
+  const val = document.getElementById('day-bodyweight').value;
+  const log = ensureLog();
+  log.weight = val;
+  const ok = await saveData();
+  document.getElementById('day-modal-backdrop').classList.remove('open');
+  if(ok) showToast('Bodyweight saved');
+  renderCalendar(); renderHome();
+});
+
+document.getElementById('day-delete-bodyweight').addEventListener('click', async ()=>{
+  if(!confirm('Clear the bodyweight entry for this day?')) return;
+  const log = DATA.logs[activeDayKey];
+  if(log){ log.weight=''; pruneLogIfEmpty(); }
+  await saveData();
+  document.getElementById('day-modal-backdrop').classList.remove('open');
+  showToast('Bodyweight cleared');
+  renderCalendar(); renderHome();
+});
+
+/* ================= SETTINGS MODAL ================= */
+document.getElementById('open-settings').addEventListener('click', ()=>{
+  newTplColor = TPL_COLORS[0].hex;
+  renderNewTplSwatches();
+  renderTemplateList();
+  document.getElementById('settings-modal-backdrop').classList.add('open');
+});
+document.getElementById('settings-modal-close').addEventListener('click', closeSettings);
+document.getElementById('settings-done').addEventListener('click', closeSettings);
+function closeSettings(){
+  document.getElementById('settings-modal-backdrop').classList.remove('open');
+  renderCalendar();
+}
+
+function renderNewTplSwatches(){
+  const wrap = document.getElementById('new-tpl-swatches');
+  wrap.innerHTML = TPL_COLORS.map(c=>`<span class="tpl-swatch ${c.hex===newTplColor?'selected':''}" style="background:${c.hex}" data-pick-color="${c.hex}" title="${c.name}"></span>`).join('');
+  wrap.querySelectorAll('[data-pick-color]').forEach(sw=>{
+    sw.addEventListener('click', ()=>{ newTplColor = sw.dataset.pickColor; renderNewTplSwatches(); });
+  });
+}
+
+function renderTemplateList(){
+  const wrap = document.getElementById('template-list');
+  wrap.innerHTML = '';
+  if(!DATA.templates.length){
+    wrap.innerHTML = '<div class="empty-state">No templates yet. Create one below.</div>';
+  }
+  DATA.templates.forEach(tpl=>{
+    const item = document.createElement('div');
+    item.className = 'template-item';
+    const type = tpl.type || 'gym';
+
+    const catBlocks = type === 'class'
+      ? `<div class="empty-state" style="padding:10px 0; text-align:left;">Workout class — no exercises to set up. Assign it to a day and log duration &amp; calories from the calendar.</div>`
+      : CATEGORIES.map(cat=>{
+      const exs = tpl.exercises.filter(ex=>(ex.category||'Lift')===cat);
+      return `
+        <div class="tpl-cat-block">
+          <div class="tpl-cat-title">${cat}</div>
+          ${exs.map(ex=>`
+            <div class="tpl-ex-row">
+              <input type="text" class="tpl-ex-name" placeholder="Exercise name" value="${ex.name}" data-ex-field="${tpl.id}:${ex.id}:name">
+              <input type="number" min="1" class="tpl-ex-num" value="${ex.targetSets ?? ''}" placeholder="sets" data-ex-field="${tpl.id}:${ex.id}:targetSets">
+              <span class="tpl-ex-x">×</span>
+              <input type="text" class="tpl-ex-num" value="${ex.targetReps ?? ''}" placeholder="reps" data-ex-field="${tpl.id}:${ex.id}:targetReps">
+              <button class="icon-btn" data-remove-ex="${tpl.id}:${ex.id}">✕</button>
+            </div>
+          `).join('') || `<div class="empty-state" style="padding:4px 0; font-size:12px;">None yet</div>`}
+          <button class="add-exercise-btn" data-add-ex-cat="${tpl.id}:${cat}">+ Add Exercise</button>
+        </div>
+      `;
+    }).join('');
+
+    item.innerHTML = `
+      <div class="template-item-head">
+        <input type="text" value="${tpl.name}" data-rename-tpl="${tpl.id}" style="font-weight:600; border:none; background:none; padding:0; font-family:'Oswald',sans-serif; letter-spacing:0.04em; font-size:14px; flex:1;">
+        <div class="tpl-swatches">
+          ${TPL_COLORS.map(c=>`<span class="tpl-swatch ${c.hex===tpl.color?'selected':''}" style="background:${c.hex}" data-tpl-color="${tpl.id}:${c.hex}" title="${c.name}"></span>`).join('')}
+        </div>
+        <select class="tpl-type-select" data-tpl-type="${tpl.id}">
+          <option value="gym" ${type==='gym'?'selected':''}>Gym / Weights</option>
+          <option value="class" ${type==='class'?'selected':''}>Workout Class</option>
+        </select>
+        <button class="icon-btn" data-delete-tpl="${tpl.id}">✕ Delete</button>
+      </div>
+      ${catBlocks}
+    `;
+    wrap.appendChild(item);
+  });
+
+  wrap.querySelectorAll('[data-tpl-color]').forEach(sw=>{
+    sw.addEventListener('click', async ()=>{
+      const [tplId, hex] = sw.dataset.tplColor.split(':');
+      const tpl = findTemplate(tplId);
+      tpl.color = hex;
+      await saveData(); renderTemplateList();
+    });
+  });
+  wrap.querySelectorAll('[data-tpl-type]').forEach(sel=>{
+    sel.addEventListener('change', async ()=>{
+      const tpl = findTemplate(sel.dataset.tplType);
+      tpl.type = sel.value;
+      await saveData(); renderTemplateList();
+    });
+  });
+  wrap.querySelectorAll('[data-rename-tpl]').forEach(inp=>{
+    inp.addEventListener('change', async ()=>{
+      const tpl = findTemplate(inp.dataset.renameTpl);
+      tpl.name = inp.value.trim() || tpl.name;
+      await saveData();
+    });
+  });
+  wrap.querySelectorAll('[data-delete-tpl]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      if(!confirm('Delete this template? Days already logged keep their data.')) return;
+      DATA.templates = DATA.templates.filter(t=>t.id!==btn.dataset.deleteTpl);
+      await saveData(); renderTemplateList();
+    });
+  });
+  wrap.querySelectorAll('[data-remove-ex]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const [tplId, exId] = btn.dataset.removeEx.split(':');
+      const tpl = findTemplate(tplId);
+      tpl.exercises = tpl.exercises.filter(e=>e.id!==exId);
+      await saveData(); renderTemplateList();
+    });
+  });
+  wrap.querySelectorAll('[data-ex-field]').forEach(inp=>{
+    inp.addEventListener('change', async ()=>{
+      const [tplId, exId, field] = inp.dataset.exField.split(':');
+      const tpl = findTemplate(tplId);
+      const ex = tpl.exercises.find(e=>e.id===exId);
+      ex[field] = inp.value;
+      await saveData();
+    });
+  });
+  wrap.querySelectorAll('[data-add-ex-cat]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const [tplId, cat] = btn.dataset.addExCat.split(':');
+      const tpl = findTemplate(tplId);
+      const newId = uid();
+      tpl.exercises.push({ id: newId, name: '', category: cat, targetSets: 3, targetReps: 8 });
+      await saveData(); renderTemplateList();
+      const nameInput = wrap.querySelector(`[data-ex-field="${tplId}:${newId}:name"]`);
+      if(nameInput) nameInput.focus();
+    });
+  });
+}
+
+document.getElementById('add-template-btn').addEventListener('click', async ()=>{
+  const nameInput = document.getElementById('new-tpl-name');
+  const typeInput = document.getElementById('new-tpl-type');
+  const name = nameInput.value.trim();
+  if(!name) { nameInput.focus(); return; }
+  DATA.templates.push({id: uid(), name, type: typeInput.value, color: newTplColor, exercises: []});
+  nameInput.value = '';
+  typeInput.value = 'gym';
+  newTplColor = TPL_COLORS[0].hex;
+  renderNewTplSwatches();
+  await saveData();
+  renderTemplateList();
+});
+
+/* ================= INIT ================= */
+(async function init(){
+  await loadData();
+  renderHome();
+  renderCalendar();
+})();
+</script>
+</body>
+</html>
